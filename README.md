@@ -1,5 +1,7 @@
 # AudiobookBay Automated
 
+> Forked from [JamesRy96/audiobookbay-automated](https://github.com/JamesRy96/audiobookbay-automated) (archived).
+
 A small self-hosted web app for searching AudioBookBay and sending a result straight to your torrent client. Downloads are filed into a per-book folder, so a library app such as Audiobookshelf can pick them up.
 
 - Search AudioBookBay and browse results with cover, format, bitrate and size
@@ -7,7 +9,7 @@ A small self-hosted web app for searching AudioBookBay and sending a result stra
 - A Status page shows download progress, filtered to this app's category on qBittorrent and Deluge (Transmission shows all torrents)
 - Dark theme that works on desktop and mobile
 
-This is a fork of [JamesRy96/audiobookbay-automated](https://github.com/JamesRy96/audiobookbay-automated), which is now archived. This fork has a redesigned interface, a mobile layout, a search box that keeps your query after results load, and a few small fixes.
+Compared with the original, this fork has a redesigned interface, a mobile layout, a search box that keeps your query after results load, and a few small fixes.
 
 ## Running with Docker
 

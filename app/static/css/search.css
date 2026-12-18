@@ -2,7 +2,7 @@ body {
     font-family: Arial, sans-serif;
     margin: 0;
     padding: 0;
-    background: linear-gradient(135deg, #6a1b9a, #8e24aa, #9c27b0);
+    background: #333; /* linear-gradient(135deg, #6a1b9a, #8e24aa, #9c27b0); */
     color: white;
     min-height: 100vh;
     display: flex;
@@ -31,7 +31,7 @@ input[type="text"] {
 button {
     padding: 10px 20px;
     width: 100%;
-    background-color: #512da8;
+    background-color: #626262;
     border: none;
     border-radius: 5px;
     color: white;
@@ -41,7 +41,7 @@ button {
     margin-bottom: 10px;
 }
 button:hover {
-    background-color: #673ab7;
+    background-color: #555; /* slight contrast */
 }
 table {
     width: 90%;
@@ -75,7 +75,7 @@ img.cover {
 .search-button {
     width: auto; /* Set the button width to auto */
     padding: 10px 20px; /* Add padding to the button */
-    background-color: #512da8;
+    background-color: #626262;
     border: none;
     border-radius: 5px;
     color: white;
@@ -96,8 +96,8 @@ img.cover {
 .spinner {
     width: 50px;
     height: 50px;
-    border: 5px solid rgba(255, 255, 255, 0.3);
-    border-top: 5px solid white;
+    border: 5px solid rgba(255, 255, 255, 0.2);
+    border-top: 5px solid #ccc; /* lighter spinner */
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
@@ -118,7 +118,7 @@ img.cover {
     width: 16px;
     height: 16px;
     border: 2px solid #f3f3f3;
-    border-top: 2px solid #3498db;
+    border-top: 2px solid #888;
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }

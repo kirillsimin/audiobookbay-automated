@@ -6,17 +6,17 @@ from transmission_rpc import Client as transmissionrpc
 from deluge_web_client import DelugeWebClient as delugewebclient
 from dotenv import load_dotenv
 from urllib.parse import urlparse
+
 app = Flask(__name__)
 
-#Load environment variables
+# Load environment variables
 load_dotenv()
 
 ABB_HOSTNAME = os.getenv("ABB_HOSTNAME", "audiobookbay.lu")
-
 PAGE_LIMIT = int(os.getenv("PAGE_LIMIT", 5))
-
 DOWNLOAD_CLIENT = os.getenv("DOWNLOAD_CLIENT")
 DL_URL = os.getenv("DL_URL")
+
 if DL_URL:
     parsed_url = urlparse(DL_URL)
     DL_SCHEME = parsed_url.scheme
@@ -26,8 +26,6 @@ else:
     DL_SCHEME = os.getenv("DL_SCHEME", "http")
     DL_HOST = os.getenv("DL_HOST")
     DL_PORT = os.getenv("DL_PORT")
-
-    # Make a DL_URL for Deluge if one was not specified
     if DL_HOST and DL_PORT:
         DL_URL = f"{DL_SCHEME}://{DL_HOST}:{DL_PORT}"
 
@@ -35,12 +33,9 @@ DL_USERNAME = os.getenv("DL_USERNAME")
 DL_PASSWORD = os.getenv("DL_PASSWORD")
 DL_CATEGORY = os.getenv("DL_CATEGORY", "Audiobookbay-Audiobooks")
 SAVE_PATH_BASE = os.getenv("SAVE_PATH_BASE")
-
-# Custom Nav Link Variables
 NAV_LINK_NAME = os.getenv("NAV_LINK_NAME")
 NAV_LINK_URL = os.getenv("NAV_LINK_URL")
 
-#Print configuration
 print(f"ABB_HOSTNAME: {ABB_HOSTNAME}")
 print(f"DOWNLOAD_CLIENT: {DOWNLOAD_CLIENT}")
 print(f"DL_HOST: {DL_HOST}")
@@ -53,17 +48,13 @@ print(f"NAV_LINK_NAME: {NAV_LINK_NAME}")
 print(f"NAV_LINK_URL: {NAV_LINK_URL}")
 print(f"PAGE_LIMIT: {PAGE_LIMIT}")
 
-
 @app.context_processor
 def inject_nav_link():
     return {
-        'nav_link_name': os.getenv('NAV_LINK_NAME'),
-        'nav_link_url': os.getenv('NAV_LINK_URL')
+        'nav_link_name': NAV_LINK_NAME,
+        'nav_link_url': NAV_LINK_URL
     }
 
-
-
-# Helper function to search AudiobookBay
 def search_audiobookbay(query, max_pages=PAGE_LIMIT):
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
@@ -79,16 +70,34 @@ def search_audiobookbay(query, max_pages=PAGE_LIMIT):
         soup = BeautifulSoup(response.text, 'html.parser')
         for post in soup.select('.post'):
             try:
-                title = post.select_one('.postTitle > h2 > a').text.strip()
-                link = f"https://{ABB_HOSTNAME}{post.select_one('.postTitle > h2 > a')['href']}"
+                title_elem = post.select_one('.postTitle > h2 > a')
+                title = title_elem.text.strip()
+                link = f"https://{ABB_HOSTNAME}{title_elem['href']}"
+
                 cover = post.select_one('img')['src'] if post.select_one('img') else "/static/images/default-cover.jpg"
-                results.append({'title': title, 'link': link, 'cover': cover})
+
+                # Extract metadata text block
+                meta_block = post.select_one('.postContent').text
+
+                # Extract Posted date, Format/Bitrate, File Size
+                posted = re.search(r"Posted:\s*(.+?)\s*Format:", meta_block)
+                format_bitrate = re.search(r"Format:\s*(.*?)\s*/\s*Bitrate:\s*(.+?)\s*File Size:", meta_block)
+                file_size = re.search(r"File Size:\s*(\d+(?:\.\d+)?)\s*(GBs|MBs)", meta_block)
+
+                results.append({
+                    'title': title,
+                    'link': link,
+                    'cover': cover,
+                    'posted': posted.group(1).strip() if posted else 'Unknown',
+                    'format': format_bitrate.group(1).strip() if format_bitrate else 'Unknown',
+                    'bitrate': format_bitrate.group(2).strip() if format_bitrate else 'Unknown',
+                    'file_size': f"{file_size.group(1).strip()} {file_size.group(2)}" if file_size else 'Unknown'
+                })
             except Exception as e:
                 print(f"[ERROR] Skipping post due to error: {e}")
                 continue
     return results
 
-# Helper function to extract magnet link from details page
 def extract_magnet_link(details_url):
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
@@ -101,30 +110,31 @@ def extract_magnet_link(details_url):
 
         soup = BeautifulSoup(response.text, 'html.parser')
 
-        # Extract Info Hash
         info_hash_row = soup.find('td', string=re.compile(r'Info Hash', re.IGNORECASE))
         if not info_hash_row:
             print("[ERROR] Info Hash not found on the page.")
             return None
         info_hash = info_hash_row.find_next_sibling('td').text.strip()
 
-        # Extract Trackers
-        tracker_rows = soup.find_all('td', string=re.compile(r'udp://|http://', re.IGNORECASE))
+        tracker_rows = soup.find_all('td', string=re.compile(r'http://', re.IGNORECASE))
         trackers = [row.text.strip() for row in tracker_rows]
 
-        if not trackers:
-            print("[WARNING] No trackers found on the page. Using default trackers.")
-            trackers = [
-                "udp://tracker.openbittorrent.com:80",
-                "udp://opentor.org:2710",
-                "udp://tracker.ccc.de:80",
-                "udp://tracker.blackunicorn.xyz:6969",
-                "udp://tracker.coppersurfer.tk:6969",
-                "udp://tracker.leechers-paradise.org:6969"
-            ]
+        github_trackers = []
+        try:
+            print("[INFO] Fetching additional trackers from GitHub...")
+            github_url = "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all_http.txt"
+            tracker_response = requests.get(github_url, timeout=5)
+            if tracker_response.status_code == 200:
+                github_trackers = [t.strip() for t in tracker_response.text.splitlines() if t.strip()][:50]
+                print(f"[INFO] Fetched {len(github_trackers)} GitHub trackers.")
+            else:
+                print(f"[WARN] Failed to fetch GitHub trackers: HTTP {tracker_response.status_code}")
+        except Exception as e:
+            print(f"[WARN] Exception during GitHub tracker fetch: {e}")
 
-        # Construct the magnet link
-        trackers_query = "&".join(f"tr={requests.utils.quote(tracker)}" for tracker in trackers)
+
+        combined_trackers = list(dict.fromkeys(trackers + github_trackers))[:30]
+        trackers_query = "&".join(f"tr={requests.utils.quote(tracker)}" for tracker in combined_trackers)
         magnet_link = f"magnet:?xt=urn:btih:{info_hash}&{trackers_query}"
 
         print(f"[DEBUG] Generated Magnet Link: {magnet_link}")
@@ -134,30 +144,23 @@ def extract_magnet_link(details_url):
         print(f"[ERROR] Failed to extract magnet link: {e}")
         return None
 
-# Helper function to sanitize titles
 def sanitize_title(title):
     return re.sub(r'[<>:"/\\|?*]', '', title).strip()
 
-# Endpoint for search page
 @app.route('/', methods=['GET', 'POST'])
 def search():
     books = []
     try:
-        if request.method == 'POST':  # Form submitted
+        if request.method == 'POST':
             query = request.form['query']
-            #Convert to all lowercase
             query = query.lower()
-            if query:  # Only search if the query is not empty
+            if query:
                 books = search_audiobookbay(query)
         return render_template('search.html', books=books)
     except Exception as e:
         print(f"[ERROR] Failed to search: {e}")
-        return render_template('search.html', books=books, error=f"Failed to search. { str(e) }")
+        return render_template('search.html', books=books, error=f"Failed to search. {str(e)}")
 
-
-
-
-# Endpoint to send magnet link to qBittorrent
 @app.route('/send', methods=['POST'])
 def send():
     data = request.json
@@ -172,10 +175,10 @@ def send():
             return jsonify({'message': 'Failed to extract magnet link'}), 500
 
         save_path = f"{SAVE_PATH_BASE}/{sanitize_title(title)}"
-        
+
         if DOWNLOAD_CLIENT == 'qbittorrent':
             qb = Client(host=DL_HOST, port=DL_PORT, username=DL_USERNAME, password=DL_PASSWORD)
-            qb.auth_log_in()
+            # qb.auth_log_in()
             qb.torrents_add(urls=magnet_link, save_path=save_path, category=DL_CATEGORY)
         elif DOWNLOAD_CLIENT == 'transmission':
             transmission = transmissionrpc(host=DL_HOST, port=DL_PORT, protocol=DL_SCHEME, username=DL_USERNAME, password=DL_PASSWORD)
@@ -187,9 +190,10 @@ def send():
         else:
             return jsonify({'message': 'Unsupported download client'}), 400
 
-        return jsonify({'message': f'Download added successfully! This may take some time, the download will show in Audiobookshelf when completed.'})
+        return jsonify({'message': 'Download added successfully! This may take some time, the download will show in Audiobookshelf when completed.'})
     except Exception as e:
         return jsonify({'message': str(e)}), 500
+
 @app.route('/status')
 def status():
     try:
@@ -208,7 +212,7 @@ def status():
             return render_template('status.html', torrents=torrent_list)
         elif DOWNLOAD_CLIENT == 'qbittorrent':
             qb = Client(host=DL_HOST, port=DL_PORT, username=DL_USERNAME, password=DL_PASSWORD)
-            qb.auth_log_in()
+            # qb.auth_log_in()
             torrents = qb.torrents_info(category=DL_CATEGORY)
             torrent_list = [
                 {
@@ -239,9 +243,9 @@ def status():
             return jsonify({'message': 'Unsupported download client'}), 400
         return render_template('status.html', torrents=torrent_list)
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return jsonify({'message': f"Failed to fetch torrent status: {e}"}), 500
-
-
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5078)

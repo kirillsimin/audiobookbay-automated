@@ -9,7 +9,7 @@
 {% block content %}
 
 <div class="title-container">
-    <h1>Search AudiobookBay</h1>
+    <h1>Search Audiobooks</h1>
 </div>
 <form method="post" class="search-container" onsubmit="showLoadingSpinner()">
     <input type="text" name="query" placeholder="Enter book name" class="search-bar" required>
@@ -40,8 +40,13 @@
         {% for book in books %}
         <tr>
             <td><img src="{{ book.cover }}" alt="Cover Art" class="cover" width="100"></td>
-            <td>{{ book.title }}</td>
-            <td> 
+            <td>
+                <strong>{{ book.title }}</strong><br>
+                <small>Posted: {{ book.posted }}<br>
+                Format: {{ book.format }} / Bitrate: {{ book.bitrate }}<br>
+                Size: {{ book.file_size }}</small>
+            </td>
+            <td>
                 <button onclick="window.open('{{ book.link }}', '_blank')">Details</button>
                 <button onclick="sendToQB('{{ book.link|escape }}', '{{ book.title|escape }}')">Download to Server</button>
             </td>

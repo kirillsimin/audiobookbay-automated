@@ -31,6 +31,8 @@ body {
         var(--bg);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
 }
 
 /* Navbar */
@@ -154,6 +156,28 @@ h1 {
 @keyframes spin {
     to {
         transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 640px) {
+    .navbar {
+        padding: 10px 12px;
+    }
+
+    .navbar a {
+        padding: 7px 14px;
+    }
+
+    .content {
+        padding: 24px 14px calc(48px + env(safe-area-inset-bottom));
+    }
+
+    .title-container {
+        margin-bottom: 18px;
+    }
+
+    h1 {
+        font-size: 1.6rem;
     }
 }
 

@@ -78,3 +78,69 @@ tbody tr:hover td {
     border-radius: 999px;
     white-space: nowrap;
 }
+
+/* Phones: each torrent becomes a card instead of a squeezed table row */
+@media (max-width: 640px) {
+    .table-wrap {
+        overflow: visible;
+        background: none;
+        border: none;
+        box-shadow: none;
+    }
+
+    table,
+    tbody {
+        display: block;
+    }
+
+    thead {
+        display: none;
+    }
+
+    tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 10px 12px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    td {
+        display: block;
+        padding: 0;
+        border: none;
+    }
+
+    tbody tr:hover td {
+        background: none;
+    }
+
+    .name-cell,
+    .progress-cell {
+        grid-column: 1 / -1;
+    }
+
+    .name-cell {
+        overflow-wrap: break-word;
+    }
+
+    .progress-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .progress {
+        flex: 1;
+        margin: 0;
+    }
+
+    .size-cell {
+        text-align: right;
+    }
+}

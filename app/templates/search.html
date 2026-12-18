@@ -44,7 +44,7 @@
         </div>
         <div class="result-actions">
             <a class="btn btn-secondary" href="{{ book.link }}" target="_blank" rel="noopener">Details</a>
-            <button class="btn btn-primary" data-link="{{ book.link }}" data-title="{{ book.title }}" onclick="sendToServer(this)">Download to Server</button>
+            <button class="btn btn-primary" data-link="{{ book.link }}" data-title="{{ book.title }}" onclick="sendToServer(this)"><span>Download<span class="hide-sm"> to Server</span></span></button>
         </div>
     </article>
     {% endfor %}
@@ -109,7 +109,7 @@
     }
 
     function sendToServer(button) {
-        const label = button.textContent;
+        const label = button.innerHTML;
         button.disabled = true;
         button.textContent = 'Sending…';
         fetch('/send', {
@@ -121,7 +121,7 @@
         .catch(err => alert('Request failed: ' + err))
         .finally(() => {
             button.disabled = false;
-            button.textContent = label;
+            button.innerHTML = label;
         });
     }
 </script>

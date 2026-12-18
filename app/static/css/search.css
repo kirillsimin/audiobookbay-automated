@@ -148,14 +148,30 @@
 }
 
 @media (max-width: 640px) {
+    .results {
+        margin-top: 28px;
+    }
+
     .result {
         grid-template-columns: auto 1fr;
         align-items: start;
+        gap: 12px;
+        padding: 12px;
+        margin-bottom: 10px;
     }
 
     .cover {
         width: 64px;
         height: 64px;
+    }
+
+    .result-title {
+        margin-bottom: 6px;
+        font-size: 0.95rem;
+    }
+
+    .posted {
+        margin-top: 6px;
     }
 
     .result-actions {
@@ -165,5 +181,19 @@
 
     .result-actions .btn {
         flex: 1;
+        min-height: 42px;
+    }
+
+    .result-actions .btn-secondary {
+        flex: 0 0 auto;
+        padding-inline: 20px;
+    }
+
+    .hide-sm {
+        display: none;
+    }
+
+    .search-button {
+        min-width: 96px;
     }
 }

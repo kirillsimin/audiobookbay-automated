@@ -12,61 +12,55 @@
     <h1>Search Audiobooks</h1>
 </div>
 <form method="post" class="search-container" onsubmit="showLoadingSpinner()">
-    <input type="text" name="query" placeholder="Enter book name" class="search-bar" required>
-<button type="submit" class="search-button">
-    <span class="button-text">Search</span>
-    <div class="button-spinner" id="button-spinner" style="display: none;">
-        <div class="spinner"></div>
-    </div>
-</button>
+    <input type="text" name="query" value="{{ query or '' }}" placeholder="Enter book name" class="search-bar" required{% if not query %} autofocus{% endif %}>
+    <button type="submit" class="btn btn-primary search-button" id="search-button">
+        <span class="button-spinner"><span class="spinner"></span></span>
+        <span class="button-text">Search</span>
+    </button>
 </form>
 
 <div class="message-scroller" id="message-scroller">
     <p id="scrolling-message"></p>
 </div>
 
-<div class="loading-spinner" id="loading-spinner">
-    <div class="spinner"></div>
-    <p>Searching...</p>
-</div>
-
 {% if error %}
   <p class="error-message">{{ error }}</p>
 {% endif %}
 
-
-<table>
-    <tbody>
-        {% for book in books %}
-        <tr>
-            <td><img src="{{ book.cover }}" alt="Cover Art" class="cover" width="100"></td>
-            <td>
-                <strong>{{ book.title }}</strong><br>
-                <small>Posted: {{ book.posted }}<br>
-                Format: {{ book.format }} / Bitrate: {{ book.bitrate }}<br>
-                Size: {{ book.file_size }}</small>
-            </td>
-            <td>
-                <button onclick="window.open('{{ book.link }}', '_blank')">Details</button>
-                <button onclick="sendToQB('{{ book.link|escape }}', '{{ book.title|escape }}')">Download to Server</button>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+{% if books %}
+<section class="results">
+    <p class="results-count">{{ books|length }} result{{ '' if books|length == 1 else 's' }} for &ldquo;{{ query }}&rdquo;</p>
+    {% for book in books %}
+    <article class="result">
+        <img src="{{ book.cover }}" alt="" class="cover" loading="lazy">
+        <div class="result-body">
+            <h2 class="result-title">{{ book.title }}</h2>
+            <div class="meta">
+                <span class="chip">{{ book.format }}</span>
+                <span class="chip">{{ book.bitrate }}</span>
+                <span class="chip">{{ book.file_size }}</span>
+            </div>
+            <p class="posted">Posted {{ book.posted }}</p>
+        </div>
+        <div class="result-actions">
+            <a class="btn btn-secondary" href="{{ book.link }}" target="_blank" rel="noopener">Details</a>
+            <button class="btn btn-primary" data-link="{{ book.link }}" data-title="{{ book.title }}" onclick="sendToServer(this)">Download to Server</button>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% elif query and not error %}
+<section class="results">
+    <p class="empty-state">No results for &ldquo;{{ query }}&rdquo;.</p>
+</section>
+{% endif %}
 
 <script>
     function showLoadingSpinner() {
-        const buttonSpinner = document.getElementById('button-spinner');
-        buttonSpinner.style.display = 'inline-block';
+        const button = document.getElementById('search-button');
+        button.classList.add('loading');
+        button.querySelector('.button-text').textContent = 'Searching';
         setTimeout(showScrollingMessages, 5000);
-    }
-
-    function hideLoadingSpinner() {
-        const buttonSpinner = document.getElementById('button-spinner');
-        const buttonText = document.querySelector('.button-text');
-        buttonSpinner.style.display = 'none';
-        hideScrollingMessages();
     }
 
     const messages = [
@@ -114,20 +108,20 @@
         }, 5000);
     }
 
-    function hideScrollingMessages() {
-        const messageScroller = document.getElementById('message-scroller');
-        messageScroller.style.display = 'none';
-    }
-
-    function sendToQB(link, title) {
+    function sendToServer(button) {
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Sending…';
         fetch('/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ link: link, title: title })
+            body: JSON.stringify({ link: button.dataset.link, title: button.dataset.title })
         }).then(response => response.json())
-        .then(data => {
-          alert(data.message)
-          hideLoadingSpinner();
+        .then(data => alert(data.message))
+        .catch(err => alert('Request failed: ' + err))
+        .finally(() => {
+            button.disabled = false;
+            button.textContent = label;
         });
     }
 </script>

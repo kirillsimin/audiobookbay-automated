@@ -74,7 +74,7 @@ def search_audiobookbay(query, max_pages=PAGE_LIMIT):
                 title = title_elem.text.strip()
                 link = f"https://{ABB_HOSTNAME}{title_elem['href']}"
 
-                cover = post.select_one('img')['src'] if post.select_one('img') else "/static/images/default-cover.jpg"
+                cover = post.select_one('img')['src'] if post.select_one('img') else "/static/images/default_cover.jpg"
 
                 # Extract metadata text block
                 meta_block = post.select_one('.postContent').text
@@ -150,16 +150,16 @@ def sanitize_title(title):
 @app.route('/', methods=['GET', 'POST'])
 def search():
     books = []
+    query = ''
     try:
         if request.method == 'POST':
-            query = request.form['query']
-            query = query.lower()
+            query = request.form.get('query', '').strip()
             if query:
-                books = search_audiobookbay(query)
-        return render_template('search.html', books=books)
+                books = search_audiobookbay(query.lower())
+        return render_template('search.html', books=books, query=query)
     except Exception as e:
         print(f"[ERROR] Failed to search: {e}")
-        return render_template('search.html', books=books, error=f"Failed to search. {str(e)}")
+        return render_template('search.html', books=books, query=query, error=f"Failed to search. {str(e)}")
 
 @app.route('/send', methods=['POST'])
 def send():

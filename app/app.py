@@ -5,7 +5,7 @@ from qbittorrentapi import Client
 from transmission_rpc import Client as transmissionrpc
 from deluge_web_client import DelugeWebClient as delugewebclient
 from dotenv import load_dotenv
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 
 app = Flask(__name__)
 
@@ -14,6 +14,19 @@ load_dotenv()
 
 ABB_HOSTNAME = os.getenv("ABB_HOSTNAME", "audiobookbay.lu")
 PAGE_LIMIT = int(os.getenv("PAGE_LIMIT", 5))
+REQUEST_TIMEOUT = float(os.getenv("REQUEST_TIMEOUT", 15))
+# Optional proxy for AudioBookBay requests only. Either give a full URL in ABB_PROXY,
+# or the parts in ABB_PROXY_HOST/PORT/USER/PASS (no URL-encoding needed).
+ABB_PROXY = os.getenv("ABB_PROXY")
+ABB_PROXY_HOST = os.getenv("ABB_PROXY_HOST")
+if not ABB_PROXY and ABB_PROXY_HOST:
+    _scheme = os.getenv("ABB_PROXY_SCHEME", "socks5h")
+    _port = os.getenv("ABB_PROXY_PORT", "1080")
+    _user = os.getenv("ABB_PROXY_USER")
+    _pass = os.getenv("ABB_PROXY_PASS", "")
+    _auth = f"{quote(_user, safe='')}:{quote(_pass, safe='')}@" if _user else ""
+    ABB_PROXY = f"{_scheme}://{_auth}{ABB_PROXY_HOST}:{_port}"
+ABB_PROXIES = {"http": ABB_PROXY, "https": ABB_PROXY} if ABB_PROXY else None
 DOWNLOAD_CLIENT = os.getenv("DOWNLOAD_CLIENT")
 DL_URL = os.getenv("DL_URL")
 
@@ -37,6 +50,7 @@ NAV_LINK_NAME = os.getenv("NAV_LINK_NAME")
 NAV_LINK_URL = os.getenv("NAV_LINK_URL")
 
 print(f"ABB_HOSTNAME: {ABB_HOSTNAME}")
+print(f"ABB_PROXY: {urlparse(ABB_PROXY).hostname if ABB_PROXY else None}")
 print(f"DOWNLOAD_CLIENT: {DOWNLOAD_CLIENT}")
 print(f"DL_HOST: {DL_HOST}")
 print(f"DL_PORT: {DL_PORT}")
@@ -62,7 +76,7 @@ def search_audiobookbay(query, max_pages=PAGE_LIMIT):
     results = []
     for page in range(1, max_pages + 1):
         url = f"https://{ABB_HOSTNAME}/page/{page}/?s={query.replace(' ', '+')}&cat=undefined%2Cundefined"
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=REQUEST_TIMEOUT, proxies=ABB_PROXIES)
         if response.status_code != 200:
             print(f"[ERROR] Failed to fetch page {page}. Status Code: {response.status_code}")
             break
@@ -103,7 +117,7 @@ def extract_magnet_link(details_url):
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
     }
     try:
-        response = requests.get(details_url, headers=headers)
+        response = requests.get(details_url, headers=headers, timeout=REQUEST_TIMEOUT, proxies=ABB_PROXIES)
         if response.status_code != 200:
             print(f"[ERROR] Failed to fetch details page. Status Code: {response.status_code}")
             return None

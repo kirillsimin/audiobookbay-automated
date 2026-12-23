@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-`app.py` reads a `.env` file from the directory you start it in.
+`app.py` reads a `.env` file from `app/` or the repo root. See `.env.example` for a template.
 
 ## Configuration
 
@@ -47,6 +47,9 @@ Set these as environment variables or in a `.env` file. `.env` is ignored by git
 | `DL_CATEGORY` | | `Audiobookbay-Audiobooks` | Category (qBittorrent) or label (Deluge) used for new downloads and for the Status page |
 | `SAVE_PATH_BASE` | yes | | Folder on the torrent client's machine. Each book is saved to `<SAVE_PATH_BASE>/<title>` |
 | `ABB_HOSTNAME` | | `audiobookbay.lu` | AudioBookBay mirror to search |
+| `ABB_PROXY_HOST` / `ABB_PROXY_PORT` / `ABB_PROXY_USER` / `ABB_PROXY_PASS` | | port `1080` | Proxy for AudioBookBay requests only (SOCKS5 by default, set `ABB_PROXY_SCHEME` to change). Use it if your ISP blocks the site |
+| `ABB_PROXY` | | | Same, as one URL, e.g. `socks5h://user:pass@host:1080`. Overrides the fields above |
+| `REQUEST_TIMEOUT` | | `15` | Seconds to wait for AudioBookBay before giving up |
 | `PAGE_LIMIT` | | `5` | Number of result pages to fetch per search |
 | `NAV_LINK_NAME` / `NAV_LINK_URL` | | | Optional extra link in the navbar, e.g. to your Audiobookshelf |
 
